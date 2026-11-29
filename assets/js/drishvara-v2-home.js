@@ -132,6 +132,8 @@
       surface.setAttribute("aria-hidden", "true");
       surface.setAttribute("data-dv2-background-runtime", "true");
     });
+    var startup = document.getElementById("dv2-home-startup");
+    if (startup) startup.remove();
     return app;
   }
 

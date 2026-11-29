@@ -1,7 +1,27 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-drishvara-v2="active">
 <head>
   <meta charset="UTF-8">
+<style data-dv2-home-prepaint="true">
+/* Keep the legacy shell quarantined before external assets or scripts arrive. */
+body.drishvara-v2-active > header:not(.dv2-header),
+body.drishvara-v2-active > .page[data-drishvara-v2-legacy-shell="true"] {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+#dv2-home-startup {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+  color: #fffaf0;
+  font: 1rem/1.6 Arial, sans-serif;
+}
+#dv2-home-startup h1 { font: 2rem/1.2 Cambria, serif; }
+#dv2-home-startup nav { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+#dv2-home-startup a { display: inline-flex; align-items: center; min-height: 44px; color: #f3c65c; }
+#dv2-home-startup a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+</style>
 <style data-drishvara-hf13-top-band-neutralised="true">
 /*
   HF13: neutralise visible top band while preserving settled design.
@@ -5213,7 +5233,18 @@ window.drishvaraAg74iPublicSurfaceActive = true;
 </style>
 <style data-ag74p-final-public-release="true">/* AG74P_FINAL_PUBLIC_RELEASE_STYLE_START */.ag74p-live-release{display:flex;gap:.55rem;align-items:flex-start;flex-wrap:wrap;padding:.75rem 1rem;margin:.75rem 0;border:1px solid rgba(211,169,72,.3);border-radius:16px;background:rgba(7,19,41,.66);font-family:Cambria,Arial,sans-serif;line-height:1.45}.ag74p-live-release strong{color:#ffe38a}#panchang-place-select[data-ag74p-live="true"] + [data-drishvara-hf12-select] .drishvara-hf12-select-button{border-color:rgba(211,169,72,.65)}/* AG74P_FINAL_PUBLIC_RELEASE_STYLE_END */</style>
 </head>
-<body>
+<body class="drishvara-v2-active">
+
+<section id="dv2-home-startup" aria-label="Drishvara">
+  <h1>Drishvara</h1>
+  <p>Intelligence for today. Wisdom for life.</p>
+  <nav aria-label="Drishvara sections">
+    <a href="insights.html">Read</a>
+    <a href="panchang.html">Panchang</a>
+    <a href="what-stars-say.html">What Stars Say</a>
+  </nav>
+  <noscript><p>Today is unavailable without JavaScript.</p></noscript>
+</section>
 
 <header class="drishvara-hf07-header" data-drishvara-hf07-unified-header="true">
   <a class="drishvara-hf07-brand" href="index.html" aria-label="Drishvara Home">Drishvara</a>
@@ -5278,7 +5309,7 @@ window.drishvaraAg74iPublicSurfaceActive = true;
     </div>
   </div>
 </header>
-  <div class="page">
+  <div class="page" data-drishvara-v2-legacy-shell="true" hidden aria-hidden="true">
     <nav class="nav">
       <a href="index.html" class="active">Home</a>
       <a href="about.html">About</a>
@@ -11116,6 +11147,6 @@ document.addEventListener("DOMContentLoaded", () => {
 <script src="assets/js/drishvara-v2-location.js?v=20261027-search-only"></script>
 <script src="assets/js/drishvara-v2-homepage.js?v=dv2-word-reader-20261026"></script>
 <script src="assets/js/f2-daily-colour-theme.js?v=glance-v6-20261025"></script>
-<script src="assets/js/drishvara-v2-home.js?v=20261105-name-session"></script>
+<script src="assets/js/drishvara-v2-home.js?v=20261121-first-paint"></script>
 </body>
 </html>
