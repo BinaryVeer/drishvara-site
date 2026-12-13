@@ -1,4 +1,4 @@
-import { ARTICLE_VISUAL_CSS } from "./editorial-visual-standard.mjs";
+import { ARTICLE_VISUAL_CSS, renderEditorialSequence } from "./editorial-visual-standard.mjs";
 export const ARTICLE_LAYOUT_VERSION = "drishvara.article-layout.v1";
 const plain = v => v !== null && typeof v === "object" && !Array.isArray(v);
 const exact = (v, keys) => plain(v) && Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));
@@ -39,7 +39,7 @@ export function articleLayoutError(payload) {
   let heroes = 0;
   for (const o of l.objects) {
     const keys = ["id", "type", "after_paragraph", "width", "title", "caption", "source_refs"];
-    const extras = { image: ["media_index", "visual_kind"], table: ["columns", "rows"], takeaways: ["items"], bar_chart: ["unit", "labels", "values"] }[o?.type];
+    const extras = { image: ["media_index", "visual_kind"], table: ["columns", "rows"], takeaways: ["items"], bar_chart: ["unit", "labels", "values"], sequence: ["nodes", "kind", "icons"] }[o?.type];
     if (!extras || !exact(o, [...keys, ...extras]) || !/^[a-z][a-z0-9-]{0,39}$/.test(o.id) || ids.has(o.id) ||
         !integer(o.after_paragraph) || o.after_paragraph < 0 || o.after_paragraph > paragraphs ||
         !["reading", "wide"].includes(o.width) || !text(o.title, 180) || !text(o.caption, 1000) ||
@@ -57,6 +57,12 @@ export function articleLayoutError(payload) {
     } else {
       if (o.after_paragraph === 0) return "invalid_article_layout";
       if (o.type === "takeaways" && !strings(o.items, 12)) return "invalid_article_layout";
+      if (o.type === "sequence") {
+        if (!["concept", "process", "cycle"].includes(o.kind) || !Array.isArray(o.nodes) || o.nodes.length < 2 || o.nodes.length > 6 ||
+            o.nodes.some(n => !exact(n, ["label", "detail"]))) return "invalid_article_layout";
+        try { renderEditorialSequence(o.nodes, {cycle: o.kind === "cycle", icons: o.icons}); }
+        catch { return "invalid_article_layout"; }
+      }
       if (o.type === "table" && (!strings(o.columns, 6, 100) || !Array.isArray(o.rows) || !o.rows.length || o.rows.length > 30 ||
           o.rows.some(r => !Array.isArray(r) || r.length !== o.columns.length || r.some(c => !text(c, 500))))) return "invalid_article_layout";
       if (o.type === "bar_chart" && (!text(o.unit, 60) || !strings(o.labels, 12, 100) || !Array.isArray(o.values) ||
@@ -108,7 +114,8 @@ export function renderReviewedArticle(p, { title, imageUrl = (m => m.url) } = {}
       content = `<img src="${escape(url)}" alt="${escape(m.alt)}" ${o.after_paragraph ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">`;
       credit = mediaCredit(m);
       if (isFirstPartyAiIllustration(m)) caption = "";
-    } else if (o.type === "takeaways") content = `<ul>${o.items.map(s => `<li>${escape(s)}</li>`).join("")}</ul>`;
+    } else if (o.type === "sequence") content = renderEditorialSequence(o.nodes, {cycle: o.kind === "cycle", icons: o.icons});
+    else if (o.type === "takeaways") content = `<ul>${o.items.map(s => `<li>${escape(s)}</li>`).join("")}</ul>`;
     else if (o.type === "table") content = `<div class="table-scroll" role="region" aria-label="${escape(o.title)}" tabindex="0"><table class="avs-data-table"><thead><tr>${o.columns.map(c => `<th scope="col">${escape(c)}</th>`).join("")}</tr></thead><tbody>${o.rows.map(r => `<tr>${r.map(c => `<td${/^[-+]?\d+(?:[.,]\d+)*(?:%|\s*[A-Z]{2,3})?$/.test(c.trim()) ? ' class="avs-numeric"' : ""}>${escape(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     else content = `<table><thead><tr><th scope="col">Measure</th><th scope="col">${escape(o.unit)}</th></tr></thead><tbody>${o.labels.map((label, i) => `<tr><th scope="row">${escape(label)}</th><td>${o.values[i]}<meter min="0" max="${Math.max(...o.values)}" value="${o.values[i]}" aria-label="${escape(label + ': ' + o.values[i] + ' ' + o.unit)}"></meter></td></tr>`).join("")}</tbody></table>`;
     return `<figure id="object-${escape(o.id)}" class="article-object ${o.width}"><h3>${escape(o.title)}</h3>${content}<figcaption>${credit}${caption}<p class="article-object-sources">${o.source_refs.map(sourceRef).join(" ")}</p></figcaption></figure>`;
