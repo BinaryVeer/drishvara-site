@@ -280,7 +280,10 @@
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
 
-    for (const node of nodes) node.nodeValue = translateText(node.nodeValue, lang);
+    for (const node of nodes) {
+      const next = translateText(node.nodeValue, lang);
+      if (node.nodeValue !== next) node.nodeValue = next;
+    }
   }
 
   function applyAttributes(lang) {
@@ -299,12 +302,14 @@
         const value = el.getAttribute(attr);
         if (!value) continue;
         const base = reverseAttrs[value] || value;
-        el.setAttribute(attr, lang === "hi" ? (attrs[base] || base) : base);
+        const next = lang === "hi" ? (attrs[base] || base) : base;
+        if (value !== next) el.setAttribute(attr, next);
       }
     }
 
     for (const option of document.querySelectorAll("option")) {
-      option.textContent = translateText(option.textContent, lang);
+      const next = translateText(option.textContent, lang);
+      if (option.textContent !== next) option.textContent = next;
     }
   }
 
@@ -326,7 +331,7 @@
     for (const node of nodes) {
       let value = node.nodeValue;
       for (const item of wrong) value = value.split(item).join(expected);
-      node.nodeValue = value;
+      if (node.nodeValue !== value) node.nodeValue = value;
     }
   }
 
@@ -351,6 +356,7 @@
 
 
   function findLanguageToggleTarget(start) {
+    if (start?.closest?.("[data-drishvara-reader-preferences]")) return null;
     let el = start;
     let depth = 0;
 
@@ -378,6 +384,7 @@
 
   function markLanguageToggleCandidates() {
     for (const el of document.querySelectorAll("button, a, span, div, nav li")) {
+      if (el.closest("[data-drishvara-reader-preferences]")) continue;
       const text = (el.textContent || "").trim();
       const hasEnglish = /\bEN\b|English/i.test(text);
       const hasHindi = /हिन्दी|हिंदी|Hindi/i.test(text);

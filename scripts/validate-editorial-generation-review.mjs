@@ -85,6 +85,11 @@ await check("existing story and visual prompts and actual learning retrieval are
   assert(prompt.includes("Story Drafter agent")); assert(prompt.includes("Visual Intelligence agent"));
   assert(prompt.includes("story_lessons") && prompt.includes("visual_lessons") && prompt.includes("topic_playbook"));
 });
+await check("every reviewed long-form prompt receives the shared Article Visual Standard", () => {
+  const prompt = prompts.find(p => p.startsWith("Write one full Drishvara long-form Article"));
+  assert(prompt.includes("DRISHVARA ARTICLE VISUAL STANDARD drishvara.article-visual.v1"));
+  assert(prompt.includes("No decorative orbs")); assert(prompt.includes("at most one object"));
+});
 await check("long-form boundary checks are inclusive and cannot accept the original 434-word failure", () => {
   for (const count of [0, 434, 1499, 5501]) assert.equal(articleLengthBlocker("synthetic ".repeat(count)), "article_long_form_length_pending");
   for (const count of [1500, 1800, 5500]) assert.equal(articleLengthBlocker("synthetic ".repeat(count)), null);

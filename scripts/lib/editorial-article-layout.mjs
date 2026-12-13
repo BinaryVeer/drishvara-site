@@ -1,3 +1,4 @@
+import { ARTICLE_VISUAL_CSS } from "./editorial-visual-standard.mjs";
 export const ARTICLE_LAYOUT_VERSION = "drishvara.article-layout.v1";
 const plain = v => v !== null && typeof v === "object" && !Array.isArray(v);
 const exact = (v, keys) => plain(v) && Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));
@@ -89,7 +90,7 @@ export const ARTICLE_READING_CSS = `
 .reviewed-article th{background:#edf2f5}.reviewed-article meter{display:block;width:100%;height:24px;accent-color:#287b81}
 .reviewed-article .article-sources{border-top:1px solid #d7ae53;margin-top:40px}.reviewed-article ul{padding-left:24px}
 @media(max-width:600px){.reviewed-article{font-size:17px;padding:20px 16px}.reviewed-article h1{font-size:30px}.reviewed-article h2{font-size:25px}.reviewed-article .article-object{margin:24px auto}.reviewed-article th,.reviewed-article td{padding:8px}}
-`;
+` + ARTICLE_VISUAL_CSS;
 
 export function renderReviewedArticle(p, { title, imageUrl = (m => m.url) } = {}) {
   const error = articleLayoutError(p); if (error) throw Error(error);
@@ -108,13 +109,13 @@ export function renderReviewedArticle(p, { title, imageUrl = (m => m.url) } = {}
       credit = mediaCredit(m);
       if (isFirstPartyAiIllustration(m)) caption = "";
     } else if (o.type === "takeaways") content = `<ul>${o.items.map(s => `<li>${escape(s)}</li>`).join("")}</ul>`;
-    else if (o.type === "table") content = `<div class="table-scroll" role="region" aria-label="${escape(o.title)}" tabindex="0"><table><thead><tr>${o.columns.map(c => `<th scope="col">${escape(c)}</th>`).join("")}</tr></thead><tbody>${o.rows.map(r => `<tr>${r.map(c => `<td>${escape(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    else if (o.type === "table") content = `<div class="table-scroll" role="region" aria-label="${escape(o.title)}" tabindex="0"><table class="avs-data-table"><thead><tr>${o.columns.map(c => `<th scope="col">${escape(c)}</th>`).join("")}</tr></thead><tbody>${o.rows.map(r => `<tr>${r.map(c => `<td${/^[-+]?\d+(?:[.,]\d+)*(?:%|\s*[A-Z]{2,3})?$/.test(c.trim()) ? ' class="avs-numeric"' : ""}>${escape(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     else content = `<table><thead><tr><th scope="col">Measure</th><th scope="col">${escape(o.unit)}</th></tr></thead><tbody>${o.labels.map((label, i) => `<tr><th scope="row">${escape(label)}</th><td>${o.values[i]}<meter min="0" max="${Math.max(...o.values)}" value="${o.values[i]}" aria-label="${escape(label + ': ' + o.values[i] + ' ' + o.unit)}"></meter></td></tr>`).join("")}</tbody></table>`;
     return `<figure id="object-${escape(o.id)}" class="article-object ${o.width}"><h3>${escape(o.title)}</h3>${content}<figcaption>${credit}${caption}<p class="article-object-sources">${o.source_refs.map(sourceRef).join(" ")}</p></figcaption></figure>`;
   };
   const paragraphs = articleParagraphs(p.body), objects = p.layout?.objects ?? [];
   const legacyHero = !p.layout && p.media[0] ? `<figure class="article-object wide"><img src="${escape(imageUrl(p.media[0], 0))}" alt="${escape(p.media[0].alt || "")}"><figcaption>${mediaCredit(p.media[0])}</figcaption></figure>` : "";
-  return `<article class="article-body"><div class="reviewed-article" data-drishvara-reviewed-layout="v1"><p class="article-desk">${escape(p.desk.replaceAll("_", " "))}</p><h1>${escape(title)}</h1>${legacyHero}${objects.filter(o => o.after_paragraph === 0).map(render).join("")}${paragraphs.map((part, i) => (p.layout?.sections ?? []).filter(s => s.before_paragraph === i + 1).map(s => `<h2>${escape(s.heading)}</h2>`).join("") + `<p data-paragraph="${i + 1}">${escape(part).replaceAll("\n", "<br>")}</p>` + objects.filter(o => o.after_paragraph === i + 1).map(render).join("")).join("\n")}<section class="article-sources"><h2>Sources</h2><ol>${sources.map((s, i) => `<li id="article-source-${i + 1}">${sourceLink(i + 1)}${sourceDetails(s) ? ` <span class="article-source-details">${sourceDetails(s)}</span>` : ""}</li>`).join("")}</ol></section></div></article>`;
+  return `<article class="article-body"><div class="reviewed-article" data-drishvara-reviewed-layout="v1" data-drishvara-visual-standard="v1"><p class="article-desk">${escape(p.desk.replaceAll("_", " "))}</p><h1>${escape(title)}</h1>${legacyHero}${objects.filter(o => o.after_paragraph === 0).map(render).join("")}${paragraphs.map((part, i) => (p.layout?.sections ?? []).filter(s => s.before_paragraph === i + 1).map(s => `<h2>${escape(s.heading)}</h2>`).join("") + `<p data-paragraph="${i + 1}">${escape(part).replaceAll("\n", "<br>")}</p>` + objects.filter(o => o.after_paragraph === i + 1).map(render).join("")).join("\n")}<section class="article-sources"><h2>Sources</h2><ol>${sources.map((s, i) => `<li id="article-source-${i + 1}">${sourceLink(i + 1)}${sourceDetails(s) ? ` <span class="article-source-details">${sourceDetails(s)}</span>` : ""}</li>`).join("")}</ol></section></div></article>`;
 }
 
 export function reviewedArticlePage(p, { title, imageUrl, preview = false } = {}) {

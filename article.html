@@ -44,6 +44,7 @@ body::before {
 
   function buildSafeSelect(select) {
     if (!select || select.dataset.drishvaraHf12Converted === "true") return;
+    if (select.closest("[data-drishvara-reader-preferences]")) return;
 
     var inHeader = !!select.closest("[data-drishvara-hf07-unified-header]");
     var isCurrentHeaderTimezone = select.hasAttribute("data-drishvara-hf07-timezone");
@@ -798,6 +799,7 @@ nav[data-drishvara-hf01-common-nav]:not([data-drishvara-hf07-nav]),
   <link rel="stylesheet" href="/assets/css/drishvara-v2-shell.css?v=dv2-20260928" />
   <link rel="stylesheet" href="/assets/css/drishvara-v2-components.css?v=dv2-20260928" />
   <link rel="stylesheet" href="/assets/css/drishvara-v2-article.css?v=article-reading-20261120" />
+  <link rel="stylesheet" href="/assets/css/drishvara-article-visual-standard.css?v=article-visual-v1" />
 
 
 
@@ -1501,7 +1503,7 @@ img[data-drishvara-av02-restored-brand-mark="true"] {
 
       <div class="divider"></div>
 
-      <article class="article-body" id="article-body">
+      <article class="article-body" id="article-body" data-i18n-skip="true" lang="en">
         <div class="reader-status">Loading article content...</div>
       
 <section class="article-trust-block" data-drishvara-hf01-trust-block="true" style="margin: 2rem 0; padding: 1.25rem; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 18px; background: rgba(255,255,255,0.68);">
@@ -1576,7 +1578,7 @@ img[data-drishvara-av02-restored-brand-mark="true"] {
 
     function currentContentLanguage() {
       try {
-        return localStorage.getItem("drishvara_site_language") || "en";
+        return (localStorage.getItem("drishvara_site_language") || localStorage.getItem("drishvara_language")) === "hi" ? "hi" : "en";
       } catch {
         return "en";
       }
@@ -1608,11 +1610,12 @@ img[data-drishvara-av02-restored-brand-mark="true"] {
       }
     }
 
-    function setReader(title, subtitle, meta, bodyHtml) {
+    function setReader(title, subtitle, meta, bodyHtml, bodyLanguage = "en") {
       document.getElementById("article-title").textContent = title || "Drishvara Article";
       document.getElementById("article-subtitle").textContent = subtitle || "A Drishvara read.";
       document.getElementById("article-meta").textContent = meta || "Drishvara Article";
       document.getElementById("article-body").innerHTML = bodyHtml || '<div class="reader-status">No article body available.</div>';
+      document.getElementById("article-body").lang = bodyLanguage;
       document.title = `${title || "Article"} · Drishvara`;
       if (window.DrishvaraV2Article && typeof window.DrishvaraV2Article.ensureArticleActions === "function") {
         window.DrishvaraV2Article.ensureArticleActions();
@@ -1648,7 +1651,13 @@ img[data-drishvara-av02-restored-brand-mark="true"] {
         ".logo-wrap",
         ".site-language-control",
         "[data-site-language-control]",
-        ".drishvara-lang-control"
+        ".drishvara-lang-control",
+        "[data-drishvara-hf07-unified-header]",
+        "[data-drishvara-hf07-controls]",
+        "[data-drishvara-hf07-timezone]",
+        "[data-drishvara-hf07-language-toggle]",
+        "[data-drishvara-hf12-select]",
+        "[data-drishvara-hf05-timezone]"
       ].join(",")).forEach((el) => el.remove());
 
       clone.querySelectorAll("h1").forEach((el, index) => {
@@ -1877,12 +1886,19 @@ img[data-drishvara-av02-restored-brand-mark="true"] {
       return String(src || "").toLowerCase().includes("/assets/article-defaults/");
     }
 
+    function isArticleDiagramIcon(img) {
+      return img.classList.contains("avs-node-icon") && img.getAttribute("alt") === "" &&
+        img.getAttribute("aria-hidden") === "true" && img.closest('[data-drishvara-visual-standard="v1"]') &&
+        /^\/assets\/icons\/lucide-article\/(user-round|hospital|database|message-circle|list-checks|clipboard-check|shield-check)\.svg$/.test(img.getAttribute("src") || "");
+    }
+
     function applyReaderHeroImage(bodyHtml, image, title) {
       const wrapper = document.createElement("div");
       wrapper.innerHTML = bodyHtml || "";
       const approvedImage = isUsableReaderImage(image) ? image : "";
 
       wrapper.querySelectorAll("img").forEach((img) => {
+        if (isArticleDiagramIcon(img)) return;
         const src = img.getAttribute("src") || "";
         if (!isUsableReaderImage(src) || (approvedImage && isCategoryFallbackImage(src))) {
           const figure = img.closest("figure");
@@ -1894,7 +1910,8 @@ img[data-drishvara-av02-restored-brand-mark="true"] {
       const hasUsableImage = Array.from(wrapper.querySelectorAll("img"))
         .some((img) => isUsableReaderImage(img.getAttribute("src")));
 
-      if (!hasUsableImage && approvedImage) {
+      const hasVersionedVisualLayout = wrapper.querySelector('[data-drishvara-reviewed-layout="v1"][data-drishvara-visual-standard="v1"]');
+      if (!hasUsableImage && approvedImage && !hasVersionedVisualLayout) {
         const figure = document.createElement("figure");
         figure.className = "reader-featured-image";
         figure.innerHTML = `
@@ -1906,7 +1923,9 @@ img[data-drishvara-av02-restored-brand-mark="true"] {
       return wrapper.innerHTML;
     }
 
+    let readerRequest = 0;
     async function loadArticle() {
+      const requestId = ++readerRequest;
       const path = await resolvePathFromIndex();
 
       if (!path) {
@@ -1929,11 +1948,13 @@ img[data-drishvara-av02-restored-brand-mark="true"] {
 
           const displaySubtitle = hindiBody?.summary_hi || localizedField(indexItem, "summary", article.desc);
 
+          if (requestId !== readerRequest) return;
           setReader(
             displayTitle,
             displaySubtitle,
             hindiBody?.meta_hi || article.meta,
-            displayBody
+            displayBody,
+            hindiBody ? "hi" : "en"
           );
 
           updateArticleSeo(displayTitle, displaySubtitle, path, indexItem?.image);
@@ -1950,24 +1971,35 @@ img[data-drishvara-av02-restored-brand-mark="true"] {
 
         const displaySubtitle = hindiBody?.summary_hi || localizedField(indexItem, "summary", article.desc);
 
+        if (requestId !== readerRequest) return;
         setReader(
           displayTitle,
           displaySubtitle,
           hindiBody?.meta_hi || article.meta,
-          displayBody
+          displayBody,
+          hindiBody ? "hi" : "en"
         );
 
         updateArticleSeo(displayTitle, displaySubtitle, path, indexItem?.image);
       } catch (error) {
+        if (requestId !== readerRequest) return;
         showError("Article file could not be loaded.", error.message || String(error));
       }
     }
 
+    let readerLanguage = currentContentLanguage();
+    window.addEventListener("drishvara:language-change", function (event) {
+      const next = event.detail?.language === "hi" ? "hi" : "en";
+      try { localStorage.setItem("drishvara_site_language", next); } catch {}
+      if (next === readerLanguage) return;
+      readerLanguage = next;
+      loadArticle();
+    });
     loadArticle();
   </script>
   <script src="/assets/js/seo-runtime.js" defer></script>
-  <script src="/assets/js/site-language.js" defer></script>
-  <script src="assets/js/drishvara-language-runtime.js" defer></script>
+  <script src="/assets/js/site-language.js?v=article-visual-20261213" defer></script>
+  <script src="assets/js/drishvara-language-runtime.js?v=article-visual-20261213" defer></script>
 
 
 
@@ -2091,6 +2123,6 @@ img[data-drishvara-av02-restored-brand-mark="true"] {
 })();
 </script>
 <script src="/assets/js/drishvara-v2-shell.js?v=dv2-f1-20261023"></script>
-<script src="/assets/js/drishvara-v2-article.js?v=article-reading-20261120"></script>
+<script src="/assets/js/drishvara-v2-article.js?v=article-visual-20261213"></script>
 </body>
 </html>

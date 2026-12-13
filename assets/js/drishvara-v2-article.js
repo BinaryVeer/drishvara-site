@@ -3,6 +3,56 @@
 
   if (location.pathname.indexOf("article.html") === -1) return;
 
+  function ensureReaderPreferences() {
+    var actions = document.getElementById("dv2-article-actions");
+    if (!actions) return;
+    var bar = document.getElementById("dv2-reader-preferences");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "dv2-reader-preferences";
+      bar.setAttribute("data-drishvara-reader-preferences", "true");
+      bar.setAttribute("data-i18n-skip", "true");
+      bar.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0;font:14px/1.5 Arial,sans-serif;";
+      bar.innerHTML = '<label for="dv2-reader-timezone">Time zone</label>' +
+        '<select id="dv2-reader-timezone" aria-label="Time zone" style="max-width:100%;padding:8px;font:inherit;background:#fff;color:#111721;border:1px solid #b8bdc3;border-radius:4px;">' +
+        '<option value="Asia/Kolkata">India - IST</option><option value="UTC">UTC</option><option value="Asia/Dubai">Dubai - GST</option>' +
+        '<option value="Asia/Singapore">Singapore - SGT</option><option value="Europe/London">London</option><option value="America/New_York">New York</option></select>' +
+        '<div role="group" aria-label="Article language" style="display:flex;gap:4px;"><button type="button" data-reader-language="en" aria-pressed="true">EN</button><button type="button" data-reader-language="hi" aria-pressed="false">हिंदी</button></div>' +
+        '<span id="dv2-reader-language-status" role="status" aria-live="polite"></span>';
+      actions.insertAdjacentElement("afterend", bar);
+      var timezone = bar.querySelector("select");
+      try { timezone.value = localStorage.getItem("drishvaraTimezone") || localStorage.getItem("drishvara:timezone") || "Asia/Kolkata"; } catch (error) {}
+      if (!timezone.value) timezone.value = "Asia/Kolkata";
+      timezone.addEventListener("change", function () {
+        try { localStorage.setItem("drishvaraTimezone", timezone.value); localStorage.setItem("drishvara:timezone", timezone.value); } catch (error) {}
+        window.dispatchEvent(new CustomEvent("drishvara:timezone-change", { detail: { timezone: timezone.value } }));
+      });
+      bar.addEventListener("click", function (event) {
+        var button = event.target.closest("[data-reader-language]");
+        if (!button) return;
+        var lang = button.getAttribute("data-reader-language");
+        try {
+          ["drishvara_site_language", "drishvaraLanguage", "drishvara:language", "preferredLanguage"].forEach(function (key) { localStorage.setItem(key, lang); });
+        } catch (error) {}
+        var emitted = false;
+        try { if (window.DrishvaraSiteLanguage) { window.DrishvaraSiteLanguage.setLanguage(lang, "article-preferences"); emitted = true; } } catch (error) {}
+        if (!emitted) window.dispatchEvent(new CustomEvent("drishvara:language-change", { detail: { language: lang, source: "article-preferences" } }));
+        ensureReaderPreferences();
+      });
+    }
+    var language = "en";
+    try { language = (localStorage.getItem("drishvara_site_language") || localStorage.getItem("drishvara_language")) === "hi" ? "hi" : "en"; } catch (error) {}
+    bar.querySelectorAll("[data-reader-language]").forEach(function (button) {
+      var active = button.getAttribute("data-reader-language") === language;
+      button.setAttribute("aria-pressed", String(active));
+      button.style.cssText = "font:inherit;padding:6px 10px;border:1px solid #b8bdc3;border-radius:4px;cursor:pointer;background:" + (active ? "#d7ad45;color:#111721;" : "#fff;color:#244f83;");
+    });
+    var body = document.getElementById("article-body");
+    var status = bar.querySelector("[role=status]");
+    var message = language === "hi" && body && body.lang !== "hi" ? "Hindi edition unavailable; showing English." : "";
+    if (status.textContent !== message) status.textContent = message;
+  }
+
   function ensureArticleActions() {
     var subtitle = document.getElementById("article-subtitle");
     if (subtitle && !document.getElementById("dv2-article-actions")) {
@@ -18,6 +68,7 @@
         '<span class="dv2-section-note" id="dv2-article-action-status" aria-live="polite"></span>';
       subtitle.insertAdjacentElement("afterend", actions);
     }
+    ensureReaderPreferences();
     ensureReferenceState();
     ensureReadingLayout();
   }

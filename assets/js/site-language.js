@@ -45,6 +45,7 @@
 
 
   function findLanguageToggleTarget(start) {
+    if (start?.closest?.("[data-drishvara-reader-preferences]")) return null;
     let el = start;
     let depth = 0;
 
@@ -72,6 +73,7 @@
 
   function markLanguageToggleCandidates() {
     for (const el of document.querySelectorAll("button, a, span, div, nav li")) {
+      if (el.closest("[data-drishvara-reader-preferences]")) continue;
       const text = (el.textContent || "").trim();
       const hasEnglish = /\bEN\b|English/i.test(text);
       const hasHindi = /हिन्दी|हिंदी|Hindi/i.test(text);

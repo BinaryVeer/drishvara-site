@@ -1,0 +1,17 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+import { renderReviewedArticle } from "./lib/editorial-article-layout.mjs";
+import { syntheticArticleLayout } from "./lib/editorial-review-test-fixtures.mjs";
+const reader=fs.readFileSync("article.html","utf8");
+const css=fs.readFileSync("assets/css/drishvara-article-visual-standard.css","utf8");
+let checks=0;
+function check(name,run){run();checks++;console.log("PASS visual reader: "+name);}
+check("reader loads the scoped visual stylesheet exactly once",()=>assert.equal((reader.match(/href="\/assets\/css\/drishvara-article-visual-standard\.css\?v=article-visual-v1"/g)||[]).length,1));
+check("shared reviewed renderer opts into the same exact versioned styles",()=>{const html=renderReviewedArticle(syntheticArticleLayout(),{title:"Synthetic"});assert(html.includes('data-drishvara-reviewed-layout="v1" data-drishvara-visual-standard="v1"'));});
+check("legacy auto-hero fallback is retained outside the dual marker",()=>{assert(reader.includes('wrapper.querySelector(\'[data-drishvara-reviewed-layout="v1"][data-drishvara-visual-standard="v1"]\')'));assert(reader.includes("!hasUsableImage && approvedImage && !hasVersionedVisualLayout"));});
+check("stylesheet is scoped to versioned reviewed Articles only",()=>{assert(css.startsWith("/* Generated from ARTICLE_READING_CSS via CSSOM."));const lines=css.split("\n").filter(l=>l&& !l.startsWith("/*")&&!l.startsWith("@media"));assert(lines.every(l=>l.startsWith("body.drishvara-v2-active.article-v2 #article-body .reviewed-article[data-drishvara-visual-standard=")));assert(!css.includes("@import"));});
+check("diagram and caption styles survive older important rules",()=>{assert(css.includes("font-size: 14px !important")||css.includes("font: 14px"));assert(css.includes("grid-template-columns: repeat(2, minmax(0px, 1fr))")||css.includes("grid-template-columns: repeat(2, minmax(0, 1fr))"));assert(css.includes("!important"));});
+check("variable-based gold table rule survives CSS export without the old teal border",()=>{assert(css.includes("border-top-width: 2px !important"));assert(css.includes("border-top-style: solid !important"));assert(css.includes("border-top-color: var(--avs-gold) !important"));assert(css.includes('table{width: 100% !important; border: 0px !important;'));});
+check("versioned quotations and references do not inherit decorative panels",()=>{assert(css.includes('blockquote{max-width: 760px !important;'));assert(css.includes('border-left-color: var(--avs-gold) !important; background: none !important; border-radius: 0px !important; box-shadow: none !important;'));const sources=css.split("\n").findLast(line=>line.startsWith('body.drishvara-v2-active.article-v2 #article-body .reviewed-article[data-drishvara-visual-standard="v1"] .article-sources{'));for(const declaration of ['background: none !important','padding: 0px !important','border-radius: 0px !important','box-shadow: none !important','border-top-color: var(--avs-gold) !important'])assert(sources.includes(declaration));});
+check("diagram icon cleanup is allowlisted and does not replace the hero rules",()=>{assert(reader.includes('if (isArticleDiagramIcon(img)) return;'));assert(reader.includes('img.getAttribute("aria-hidden") === "true"'));assert(reader.includes('user-round|hospital|database|message-circle|list-checks|clipboard-check|shield-check'));});
+console.log(`Article visual reader: ${checks} local contract checks passed; no deployment.`);

@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { retrieveRelevantLessons } from "../../drishvara_phase01_scaffold/core/learning/retrieval/lessonRetriever.js";
 import { retrieveTopicPlaybook } from "../../drishvara_phase01_scaffold/core/learning/playbooks/topicPlaybookRetriever.js";
 import { articleLayoutError, articleLayoutReleaseBlocker } from "./editorial-article-layout.mjs";
+import { articleVisualDesignBrief } from "./editorial-visual-standard.mjs";
 
 export const LONG_FORM_PROFILE = "drishvara.long-form-review.v1";
 export const LONG_FORM_STANDARD_PATH = "data/content-intelligence/quality-reviews/long-form-article-standard.json";
@@ -102,6 +103,7 @@ Use coherent titled sections, context, explanation, original analysis and a usef
 Provide ${requirements.reference_min}-${requirements.reference_max} distinct, specific HTTPS reference pointers. These are unverified research proposals, not authenticated evidence. Never invent a URL to fill a quota.
 Provide a narrative-aligned primary visual plan and at least one useful data-enrichment unit. Use a structured key-takeaways box when verified numerical data is unavailable; do not fabricate chart data.
 No quality scores, human reviews, source clearance or publication approvals may be invented.
+${articleVisualDesignBrief()}
 Return only a JSON object with title, slug, subtitle, summary, article_html, reference_links, official_link, supporting_link, image, image_credit, image_source_url, image_alt, image_prompt, generated_image_path,
 topic_intent (string), reader_value_promise (string), long_form_outline (array of section titles),
 visual_plan (array of objects with type, placement, purpose, prompt), and
